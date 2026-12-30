@@ -65,8 +65,27 @@ table["label"] = pd.cut(
     labels=["within_30", "31_to_60", "later"],
 )
 
-# 7. Remove days_on_market, because it gives away the answer, then save.
-table = table.drop(columns="days_on_market").sort_values(["listed_date", "home_id"])
+# 7. Add the latest mortgage and unemployment rates published before each listing
+#    date. merge_asof finds the closest earlier date for every row.
+table["listed_date"] = pd.to_datetime(table["listed_date"])
+table = table.sort_values(["listed_date", "home_id"])
+
+mortgage = pd.read_csv(RAW / "mortgage_rate.csv", parse_dates=["observation_date"])
+mortgage.columns = ["published", "mortgage_rate"]
+table = pd.merge_asof(table, mortgage, left_on="listed_date", right_on="published",
+                      allow_exact_matches=False).drop(columns="published")
+
+# Unemployment comes out weeks after the month it describes, so use the date
+# each number was released (from the Bureau of Labor Statistics archive).
+unemployment = pd.read_csv(RAW / "unemployment.csv")
+unemployment.columns = ["month", "unemployment_rate"]
+releases = pd.read_csv("src/unemployment_release_dates.csv", parse_dates=["released"])
+unemployment = releases.merge(unemployment, on="month").drop(columns="month")
+table = pd.merge_asof(table, unemployment, left_on="listed_date", right_on="released",
+                      allow_exact_matches=False).drop(columns="released")
+
+# 8. Remove days_on_market, because it gives away the answer, then save.
+table = table.drop(columns="days_on_market")
 OUTPUT.parent.mkdir(parents=True, exist_ok=True)
 table.to_csv(OUTPUT, index=False)
 
