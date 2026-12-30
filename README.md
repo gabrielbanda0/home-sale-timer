@@ -45,7 +45,7 @@ curl -X POST http://127.0.0.1:8000/predict \
 ```
 
 ```json
-{"within_30_days": 0.34, "31_to_60_days": 0.234, "longer_than_60_days": 0.426}
+{"within_30_days": "34.0%", "31_to_60_days": "23.4%", "longer_than_60_days": "42.6%"}
 ```
 
 ## What I tried that didn't make it

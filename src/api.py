@@ -31,7 +31,11 @@ class Home(BaseModel):
     listed_date: date = Field(default_factory=date.today)
 
 
-@app.post("/predict")
+# Shown on the docs page as a sample answer.
+EXAMPLE = {"within_30_days": "30.5%", "31_to_60_days": "24.9%", "longer_than_60_days": "44.6%"}
+
+
+@app.post("/predict", responses={200: {"content": {"application/json": {"example": EXAMPLE}}}})
 def predict(home: Home):
     # Build a one-row table with the same columns the model was trained on.
     row = pd.DataFrame([home.model_dump()])
@@ -39,7 +43,7 @@ def predict(home: Home):
     row["listing_type"] = "New Construction" if home.new_construction else "Standard"
 
     probabilities = model.predict_proba(make_features(row))[0]
-    chances = {label: round(float(p), 3) for label, p in zip(model.classes_, probabilities)}
+    chances = {label: f"{p:.1%}" for label, p in zip(model.classes_, probabilities)}
     return {
         "within_30_days": chances["within_30"],
         "31_to_60_days": chances["31_to_60"],
