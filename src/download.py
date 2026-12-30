@@ -7,19 +7,23 @@ import requests
 from dotenv import load_dotenv
 
 RAW = Path("data/raw")
-MAX_REQUESTS = 38  # every saved file cost one request
+MAX_REQUESTS = 40  # every saved file cost one request
 PAGE_SIZE = 500  # the most RentCast returns at once
 
 # Homes still for sale 90+ days after being listed. We don't know when they'll
 # come down, but it's already past 60 days, so they count as "later".
 WINDOWS = [("Active", 90, 440), ("Active", 455, 805)]
 
-# Inactive homes: the first 21 days of every 30, for 12 windows starting 90 days
+# Inactive homes: the first 21 days of every 30, starting 90 days
 # ago, then the same weeks a year earlier (90 + 365 = 455).
-for first_day in (90, 455):
-    for i in range(12):
+for first_day, count in ((90, 12), (455, 11)):
+    for i in range(count):
         start = first_day + 30 * i
         WINDOWS.append(("Inactive", start, start + 20))
+
+# October 2026 listings, saved for a fresh final test. Starting at 62 days means
+# homes still for sale have already passed 60.
+WINDOWS += [("Active", 62, 89), ("Inactive", 62, 89)]
 
 load_dotenv()
 RAW.mkdir(parents=True, exist_ok=True)
